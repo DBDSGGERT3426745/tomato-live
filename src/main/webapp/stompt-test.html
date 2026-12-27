@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tomato Live STOMP Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+<h2>Tomato Live STOMP Test</h2>
+
+<button onclick="connect()">Connect</button>
+<button onclick="subscribe()">Subscribe</button>
+<button onclick="sendLocation()">Send Location</button>
+
+<pre id="output"></pre>
+
+<script>
+    let client;
+
+    function log(message) {
+        document.getElementById("output").textContent += message + "\n";
+    }
+
+    function connect() {
+        client = new StompJs.Client({
+            brokerURL: "ws://localhost:8080/ws",
+            debug: function (str) {
+                log(str);
+            },
+            onConnect: function () {
+                log("STOMP CONNECTED!");
+            },
+            onStompError: function (frame) {
+                log("STOMP ERROR: " + frame.headers["message"]);
+            }
+        });
+
+        client.activate();
+    }
+
+    function subscribe() {
+        client.subscribe("/topic/orders/1/location", function (message) {
+            log("LOCATION RECEIVED: " + message.body);
+        });
+
+        log("Subscribed to order 1");
+    }
+
+  function sendLocation() {
+    let latitude = 24.8170;
+    let longitude = 92.7970;
+
+    setInterval(() => {
+        latitude += 0.0001;
+        longitude += 0.0001;
+
+        client.publish({
+            destination: "/app/location",
+            body: JSON.stringify({
+                riderId: 1,
+                orderId: 1,
+                latitude: latitude,
+                longitude: longitude
+            })
+        });
+
+        log("Location updated: " + latitude + ", " + longitude);
+
+    }, 3000);
+}
+
+
+</script>
+</body>
+</html>
