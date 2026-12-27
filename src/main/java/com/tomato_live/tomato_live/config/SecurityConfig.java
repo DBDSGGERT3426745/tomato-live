@@ -36,7 +36,10 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        .requestMatchers("/ws", "/ws/**").permitAll()
+                        .requestMatchers(
+                                "/", "/error", "/favicon.ico",
+                                "/ws", "/ws/**"
+                        ).permitAll()
 
                         .requestMatchers(
                                 "/api/auth/register",
@@ -44,12 +47,18 @@ public class SecurityConfig {
                                 "/api/payments/webhook"
                         ).permitAll()
 
+                        // Public GET endpoints
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/restaurants",
                                 "/api/restaurants/**",
+                                "/api/food-items",
                                 "/api/food-items/**"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // Orders
                         .requestMatchers(HttpMethod.POST, "/api/orders")
                         .hasRole("CUSTOMER")
 
@@ -74,6 +83,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/orders/*/status")
                         .hasAnyRole("RESTAURANT_OWNER", "RIDER", "ADMIN")
 
+                        // Restaurants
                         .requestMatchers(HttpMethod.POST, "/api/restaurants/**")
                         .hasAnyRole("RESTAURANT_OWNER", "ADMIN")
 
@@ -83,6 +93,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/restaurants/**")
                         .hasAnyRole("RESTAURANT_OWNER", "ADMIN")
 
+                        // Riders
                         .requestMatchers(HttpMethod.POST, "/api/riders/**")
                         .hasRole("ADMIN")
 
@@ -98,8 +109,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")
 
+                        // All remaining API endpoints require authentication
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().authenticated()
+
+                        .anyRequest().permitAll()
                 )
 
                 .addFilterBefore(
@@ -120,10 +133,15 @@ public class SecurityConfig {
 
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
-        config.setAllowedMethods(List.of(
-                "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
+        config.setAllowedOrigins(List.of(
+                "http://localhost:5173"
         ));
+
+        config.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "PATCH",
+                "DELETE", "OPTIONS"
+        ));
+
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 
