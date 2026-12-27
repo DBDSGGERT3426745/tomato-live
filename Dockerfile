@@ -4,7 +4,10 @@ WORKDIR /app
 COPY pom.xml .
 COPY src ./src
 
-RUN mvn clean package -DskipTests
+# Maven Central is rate limiting Render's builders (HTTP 429), so fetch through Google's mirror
+RUN printf '%s' '<settings><mirrors><mirror><id>gcs-central</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2/</url></mirror></mirrors></settings>' > /tmp/settings.xml
+
+RUN mvn -B -s /tmp/settings.xml clean package -DskipTests
 
 FROM eclipse-temurin:23-jre
 WORKDIR /app
